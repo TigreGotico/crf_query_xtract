@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1a5](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a5) (2026-11-29)
+
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a4...0.2.1a5)
+
+**Merged pull requests:**
+
+- docs: add docs/index.md [\#14](https://github.com/TigreGotico/crf_query_xtract/pull/14) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.1a4](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a4) (2026-07-30)
 
 [Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a3...0.2.1a4)
