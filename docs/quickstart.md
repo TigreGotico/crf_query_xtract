@@ -1,7 +1,7 @@
 # Extract a search term
 
 <!-- agent-hint
-covers: how to get the search term of a question in each language, and where the models come from
+covers: how to get the search term of a question in each language, the limits, and where the models come from
 source: crf_query_xtract/__init__.py, crf_query_xtract/opm.py
 generated: no
 verify: python -c 'import re,subprocess as s,sys;b=re.findall(r"```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",open(sys.argv[1]).read(),re.S);sys.exit(not b or any(s.run([sys.executable,"-c",k],capture_output=True,text=True).stdout!=o for k,o in b))' docs/quickstart.md
@@ -48,7 +48,12 @@ print(f"https://en.wikipedia.org/w/index.php?search={quote(term)}")
 https://en.wikipedia.org/w/index.php?search=who%20discovered%20fire
 ```
 
-The model expects a question that needs a search. It is not an intent classifier.
+## Limits
+
+- The model is not an intent classifier. It can return a term for a text that needs no search.
+  Send it only the utterances that your intent matcher selected as search questions.
+- The Basque (`eu`) and Galician (`gl`) models have little training data, because the dataset has no `massive` rows for them.
+- The evaluation table in `train/MODEL_CARD.md` gives the scores for each language.
 
 ## Languages
 
@@ -82,8 +87,8 @@ The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lan
 2. The `CRF_QUERY_XTRACT_REPO` environment variable, read when the package is imported.
 3. The default repository, `DEFAULT_REPO` in `crf_query_xtract/__init__.py`.
 
-The default repository is not public, so it needs a Hugging Face account with access.
-The download stays in the Hugging Face cache. To make your own models, see [Training](training.md).
+The default repository is [TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It is public, and its license is Apache-2.0.
+The download needs no account and stays in the Hugging Face cache. To make your own models, see [Training](training.md).
 
 A model file is a pickle. Load only files that you trust, because a pickle can run code.
 

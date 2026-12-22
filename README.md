@@ -18,9 +18,9 @@ A Conditional Random Field (CRF) labels each token, with no part-of-speech tagge
 uv pip install --prerelease=allow crf_query_xtract
 ```
 
-The package holds no model. `from_pretrained` downloads `kx_<lang>.pkl` from the Hugging Face repository in
-`DEFAULT_REPO` (`crf_query_xtract/__init__.py`). That repository is not public, so the download needs an account
-with access. Without access, [train your own models](docs/training.md) and give their folder as `repo_id`.
+The package holds no model. `from_pretrained` downloads `kx_<lang>.pkl` from the public Hugging Face repository
+[TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It needs network access the first time, and no account.
+You can also [train your own models](docs/training.md) and give their folder as `repo_id`.
 
 ## Quickstart
 
@@ -46,11 +46,15 @@ An empty string means that the model found no search term.
 
 | Page | What you get there |
 | :--- | :--- |
-| [Quickstart](docs/quickstart.md) | Languages, model location and the fallback for an empty result. |
+| [Quickstart](docs/quickstart.md) | Languages, model location, limits and the fallback for an empty result. |
 | [API](docs/api.md) | The extractor class and the token features. |
 | [OVOS plugin](docs/opm.md) | The keyword extractor plugin for OVOS Plugin Manager. |
 | [Training](docs/training.md) | The dataset in `train/`, and how to train and use your own models. |
 
 ## License
 
-MIT, as declared in `setup.py`.
+| Part | License |
+| :--- | :--- |
+| Package | MIT, as declared in `setup.py`. |
+| [Models](https://huggingface.co/TigreGotico/crf-query-xtract) | Apache-2.0 |
+| [Dataset](https://huggingface.co/datasets/TigreGotico/search-term-extraction) | CC-BY-4.0, because its `massive` rows come from Amazon's [MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus. |

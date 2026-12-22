@@ -1,10 +1,10 @@
 # crf_query_xtract documentation
 
 <!-- agent-hint
-covers: the reading order of the docs and one line for each page
+covers: a first run, the reading order of the docs and one line for each page
 source: docs/
 generated: no
-verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u) && python -c 'import re,subprocess as s,sys;b=re.findall(r"```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",open(sys.argv[1]).read(),re.S);sys.exit(not b or any(s.run([sys.executable,"-c",k],capture_output=True,text=True).stdout!=o for k,o in b))' docs/index.md
 see: ../README.md
 -->
 
@@ -29,13 +29,13 @@ print(kx.extract_keyword("who invented the telephone"))
 telephone
 ```
 
-The default models are not public. See [Quickstart](quickstart.md#where-the-models-come-from).
+The first run downloads the English model. See [Where the models come from](quickstart.md#where-the-models-come-from).
 
 ## Pages
 
 | Page | What you get there |
 | :--- | :--- |
-| [Quickstart](quickstart.md) | Languages, model location and the fallback for an empty result. |
+| [Quickstart](quickstart.md) | Languages, model location, limits and the fallback for an empty result. |
 | [API](api.md) | The extractor class and the token features. |
 | [OVOS plugin](opm.md) | The keyword extractor plugin for OVOS Plugin Manager. |
 | [Training](training.md) | The dataset in `train/`, and how to train and use your own models. |

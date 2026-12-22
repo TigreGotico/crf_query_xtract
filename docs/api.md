@@ -39,7 +39,7 @@ print(word2features(tokens, 3))
 The CRF gives each token a label. Each label other than `O` marks a part of the term, and the method joins those tokens with spaces.
 
 On an extractor with no model, `extract_keyword` raises `AttributeError`. Use `from_pretrained` or `load`.
-A language with no model file in the repository raises the error of `huggingface_hub`.
+A language with no model file raises `RemoteEntryNotFoundError` of `huggingface_hub` for a Hugging Face repository, and `FileNotFoundError` for a local folder.
 
 ## Features
 
@@ -54,6 +54,7 @@ A language with no model file in the repository raises the error of `huggingface
 
 The features are the lower-case word, its first and last 2 and 3 characters, its shape and its case and digit flags.
 They also hold the words up to 2 places before and after it.
+The first token has the feature `BOS`, and the last token has `EOS`.
 
 ---
 [← Quickstart](quickstart.md) · [Home](index.md) · [OVOS plugin →](opm.md)

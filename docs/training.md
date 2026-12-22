@@ -82,6 +82,10 @@ train/data/gold 16264
 
 `train/plots.py` makes these figures from `train/data/`.
 
+The same rows are public as the Hugging Face dataset [TigreGotico/search-term-extraction](https://huggingface.co/datasets/TigreGotico/search-term-extraction),
+with one configuration for each language and the splits `train` and `test`. Its license is CC-BY-4.0,
+because the `massive` rows come from Amazon's [MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus.
+
 ## Sources
 
 | `source` | What it is |

@@ -14,7 +14,7 @@ Its entry point is `ovos-crf-brill-keyword-extractor` in the `opm.keywords` grou
 ## Example
 
 The plugin needs `ovos-plugin-manager`, which the package does not install.
-The extraction needs access to a [model repository](quickstart.md#where-the-models-come-from).
+The first extraction in a language [downloads the model](quickstart.md#where-the-models-come-from), so it needs network access.
 
 ```bash
 uv pip install --prerelease=allow crf_query_xtract ovos-plugin-manager
@@ -43,7 +43,8 @@ print(plugin.extract("set the volume to fifty", "en-US"))
 | `get_extractor(lang=None)` | The extractor for the language. The plugin keeps one for each code. |
 | `supported_langs` | The set of base language codes. |
 
-With no `lang`, the plugin uses the language of the OVOS configuration. Other languages raise `ValueError`.
+With no `lang`, the plugin uses the `lang` key of its own configuration, `CRFBrillKeywordExtractor({"lang": "pt-PT"})`.
+Without that key, it uses the language of the active OVOS session. A language outside the set raises `ValueError`.
 
 ---
 [← API](api.md) · [Home](index.md) · [Training →](training.md)
