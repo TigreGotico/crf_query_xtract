@@ -98,4 +98,5 @@ silver (LLM-labelled) data — see the dataset card for provenance and caveats.
 
 Reproducible from the dataset with `train/train_from_dataset.py` in the package
 repo. Training data: [TigreGotico/search-term-extraction](https://huggingface.co/datasets/TigreGotico/search-term-extraction)
-(Apache-2.0).
+(CC-BY-4.0, because its `massive` rows come from Amazon's
+[MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus).

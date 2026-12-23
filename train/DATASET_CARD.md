@@ -1,5 +1,5 @@
 ---
-license: apache-2.0
+license: cc-by-4.0
 task_categories:
 - token-classification
 language:
@@ -71,14 +71,14 @@ ds = load_dataset("TigreGotico/search-term-extraction", "en")  # train + test
 
 ## Provenance
 
-Derived from permissively licensed OpenVoiceOS resources and one local-LLM step.
+Derived from OpenVoiceOS resources, Amazon's MASSIVE corpus and one local-LLM step.
 The `source` field on every row records where it came from:
 
 | source | what | label quality |
 | --- | --- | --- |
 | `slot_filling` | OVOS locale `{query}` templates (ovos-localize) | deterministic (slot span) |
 | `intents_eval` | [intents-for-eval](https://huggingface.co/datasets/OpenVoiceOS/intents-for-eval) templates (Apache-2.0) | deterministic (content slots) |
-| `massive` | [massive-templates](https://huggingface.co/datasets/OpenVoiceOS/massive-templates), the MASSIVE corpus (Apache-2.0) | deterministic (content slots) |
+| `massive` | [massive-templates](https://huggingface.co/datasets/OpenVoiceOS/massive-templates), a template form of Amazon's [MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus (CC-BY-4.0) | deterministic (content slots) |
 | `music` | [music_queries_templates](https://huggingface.co/datasets/OpenVoiceOS/music_queries_templates) (MIT) | deterministic (slot span) |
 | `ocp` | [OCP_templates](https://huggingface.co/datasets/OpenVoiceOS/OCP_templates) media query templates | deterministic (slot span) |
 | `common_query` | real questions from [ovos-common-query-intents](https://huggingface.co/datasets/OpenVoiceOS/ovos-common-query-intents) | **silver** — span labelled by a local Gemma model, validated as a verbatim substring |
@@ -152,5 +152,8 @@ is [`crf_query_xtract`](https://github.com/TigreGotico/crf_query_xtract).
 
 ## License & attribution
 
-Apache-2.0. Built from OpenVoiceOS datasets (Apache-2.0 / MIT) and the MASSIVE
-corpus (Apache-2.0); please credit those upstreams alongside this dataset.
+CC-BY-4.0, because the `massive` rows come from Amazon's
+[MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus, which is CC-BY-4.0.
+Changes to those rows: the utterances are turned into templates, the slots are filled with
+other values, and each token gets a search-term tag. The `source` field marks the origin of
+each row. Please credit MASSIVE and the OpenVoiceOS datasets alongside this dataset.
