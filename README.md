@@ -1,133 +1,60 @@
-## Overview
+# crf_query_xtract
 
-`crf_query_xtract` extracts search keywords from a spoken or typed query. It is a
-keyword extraction module for OVOS (Open Voice OS) common query skills, such as
-Wikipedia and DuckDuckGo (DDG).
+<!-- agent-hint
+covers: what the library does, how to install it and a first run
+source: crf_query_xtract/__init__.py, setup.py
+generated: no
+verify: python -c 'import re,subprocess as s,sys;b=re.findall(r"```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",open(sys.argv[1]).read(),re.S);sys.exit(not b or any(s.run([sys.executable,"-c",k],capture_output=True,text=True).stdout!=o for k,o in b))' README.md
+see: docs/index.md
+-->
 
-## How it works
+crf_query_xtract takes a spoken or typed question and returns the search term in it.
+It serves the [OpenVoiceOS](https://github.com/OpenVoiceOS) skills that send a term to a search service, such as Wikipedia.
+A Conditional Random Field (CRF) labels each token, with no part-of-speech tagger and no neural network.
 
-The extractor uses a Conditional Random Field (CRF) to label each token of a
-query as a keyword (`K`) or not (`O`). Contiguous `K` tokens join into the
-returned search term. A regex tokenizer splits the text, and each token gets
-cheap orthographic features: lowercased form, 2/3-character prefixes and
-suffixes, word shape, casing and digit flags, and the neighbouring tokens. There
-is no part-of-speech tagger and no deep learning, so the only runtime
-dependencies are `joblib` and `sklearn_crfsuite`. This keeps the extractor small
-and fast for on-device use.
-
-### Conditional Random Fields (CRF)
-
-A Conditional Random Field is a probabilistic model for sequence labeling. It
-scores a label for each token using the token's features and the labels of its
-neighbours. This is what lets the model keep multi-word terms (for example
-*speed of light*) intact, instead of picking a single word.
-
-### Example
-
-Given the input:
-
-```plaintext
-"Who invented the telephone?"
-```
-
-the extractor identifies "telephone" as the key search term.
-
-## Installation
-
-Install `crf_query_xtract` with pip:
+## Install
 
 ```bash
-pip install crf_query_xtract
+uv pip install --prerelease=allow crf_query_xtract
 ```
 
-Per-language models download from the Hub
-([`TigreGotico/crf-query-xtract`](https://huggingface.co/TigreGotico/crf-query-xtract))
-on first use and cache locally. They are trained on the
-[`TigreGotico/search-term-extraction`](https://huggingface.co/datasets/TigreGotico/search-term-extraction)
-dataset. Point `from_pretrained(..., repo_id=...)` or the `CRF_QUERY_XTRACT_REPO`
-env var at any Hub repo or a local directory to use your own models.
+The package holds no model. `from_pretrained` downloads `kx_<lang>.pkl` from the public Hugging Face repository
+[TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It needs network access the first time, and no account.
+You can also [train your own models](docs/training.md) and give their folder as `repo_id`.
 
-## Usage
-
-Use the extractor to process search queries:
+## Quickstart
 
 ```python
 from crf_query_xtract import SearchtermExtractorCRF
 
-# Initialize the extractor for the desired language
 kx = SearchtermExtractorCRF.from_pretrained("en")
-
-# Example sentence
-sentence = "What is the speed of light?"
-
-# Extract keywords from the sentence
-keywords = kx.extract_keyword(sentence)
-
-# Print the extracted keywords
-print("Extracted keywords:", keywords)
+for query in ["who invented the telephone",
+              "what is the speed of light",
+              "set the volume to fifty"]:
+    print(f"{query!r} -> {kx.extract_keyword(query)!r}")
 ```
 
-### Expected output
-
-```plaintext
-Extracted keywords: speed of light
+```text
+'who invented the telephone' -> 'telephone'
+'what is the speed of light' -> 'the speed of light'
+'set the volume to fifty' -> ''
 ```
 
-## Language support
+An empty string means that the model found no search term.
 
-The pretrained models cover these languages:
+## Documentation
 
-- Catalan (`kx_ca.pkl`)
-- Danish (`kx_da.pkl`)
-- German (`kx_de.pkl`)
-- English (`kx_en.pkl`)
-- Spanish (`kx_es.pkl`)
-- Basque (`kx_eu.pkl`)
-- French (`kx_fr.pkl`)
-- Galician (`kx_gl.pkl`)
-- Italian (`kx_it.pkl`)
-- Dutch (`kx_nl.pkl`)
-- Portuguese (`kx_pt.pkl`)
-
-To support another language, train a model on data for it. The features are
-language-agnostic, so no POS tagger is needed. See [`docs/dataset.md`](docs/dataset.md)
-and [`docs/advanced.md`](docs/advanced.md).
-
-### Contributing to the dataset
-
-The dataset and training code live in the `train` folder. A quick way to help
-improve the model is to add more sentence templates to the dataset. Training
-data is thin for some languages, and more templates improve performance there.
-
-### Dataset and training files
-
-- Sentence templates: in `sentences_*.txt` files for each language.
-- Keywords: in `keywords_*.txt` files for each language.
-- Pre-trained models: in `kx_*.pkl` files for each language.
-
-Training runs from the code in `train.py`.
-
-## Training
-
-Train the CRF model on your own data with the `Trainer` class.
-
-The `Trainer` class generates tagged sentences by combining keywords with
-sentence templates. It uses the Brill POS tagger for POS tagging and labels
-words as either keywords or non-keywords.
-
-To train the model:
-
-1. Prepare keyword and sentence datasets.
-2. Generate tagged sentences.
-3. Train the CRF model on the tagged sentences.
-
-## Related projects
-
-- [OpenVoiceOS/ovos-localize](https://github.com/OpenVoiceOS/ovos-localize) — the locale templates this extractor's training data is built from.
-- [OpenVoiceOS/ovos-spec-tools](https://github.com/OpenVoiceOS/ovos-spec-tools) — expands the template alternations used to build training data.
-- [TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract) — the model repo on the Hugging Face Hub.
-- [TigreGotico/search-term-extraction](https://huggingface.co/datasets/TigreGotico/search-term-extraction) — the training dataset on the Hugging Face Hub.
+| Page | What you get there |
+| :--- | :--- |
+| [Quickstart](docs/quickstart.md) | Languages, model location, limits and the fallback for an empty result. |
+| [API](docs/api.md) | The extractor class and the token features. |
+| [OVOS plugin](docs/opm.md) | The keyword extractor plugin for OVOS Plugin Manager. |
+| [Training](docs/training.md) | The dataset in `train/`, and how to train and use your own models. |
 
 ## License
 
-MIT License
+| Part | License |
+| :--- | :--- |
+| Package | MIT, as declared in `setup.py`. |
+| [Models](https://huggingface.co/TigreGotico/crf-query-xtract) | Apache-2.0 |
+| [Dataset](https://huggingface.co/datasets/TigreGotico/search-term-extraction) | CC-BY-4.0, because its `massive` rows come from Amazon's [MASSIVE](https://huggingface.co/datasets/AmazonScience/massive) corpus. |

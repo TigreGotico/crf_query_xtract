@@ -1,76 +1,96 @@
-# Quickstart — query to search term
+# Extract a search term
 
-`crf_query_xtract` turns a full-sentence question into the handful of words you
-would actually type into a search box. "Who invented the telephone?" becomes
-`telephone`. It is built for OVOS common-query skills (Wikipedia, DuckDuckGo)
-that need a clean search term, not the whole utterance.
+<!-- agent-hint
+covers: how to get the search term of a question in each language, the limits, and where the models come from
+source: crf_query_xtract/__init__.py, crf_query_xtract/opm.py
+generated: no
+verify: python -c 'import re,subprocess as s,sys;b=re.findall(r"```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",open(sys.argv[1]).read(),re.S);sys.exit(not b or any(s.run([sys.executable,"-c",k],capture_output=True,text=True).stdout!=o for k,o in b))' docs/quickstart.md
+see: api.md
+-->
 
-## 1. Install
+This page shows how to turn a full question into the words that you give to a search service.
 
-```bash
-pip install crf_query_xtract
-```
+## Example
 
-Small runtime dependencies install with it: `joblib`, `sklearn_crfsuite`, the
-in-house `quebra_frases` tokenizer, and `huggingface_hub`. The per-language CRF
-model downloads from the Hub (from `TigreGotico/crf-query-xtract`) on first use
-and caches locally. There is no POS tagger and no GPU requirement.
-
-## 2. The one idea
-
-A pretrained per-language CRF model labels each token as a keyword (`K`) or not
-(`O`), then the contiguous `K` runs join into the search term. Tokens come from
-the `quebra_frases` regex tokenizer and get cheap orthographic features
-(prefixes, suffixes, word shape, casing). There is no POS tagger, no GPU, and no
-deep net, so it runs in milliseconds.
-
-Load a model with `from_pretrained` and call `extract_keyword`:
+Load one model for each language, then call `extract_keyword`. The method returns one string.
+A term of several tokens comes back with spaces between the tokens.
 
 ```python
+from crf_query_xtract import SearchtermExtractorCRF
+
+kx = SearchtermExtractorCRF.from_pretrained("pt-BR")
+print(kx.lang)
+for query in ["qual a velocidade da luz", "qual a capital de Portugal", "quem inventou o telefone"]:
+    print(f"{query!r} -> {kx.extract_keyword(query)!r}")
+```
+
+```text
+pt
+'qual a velocidade da luz' -> 'velocidade da luz'
+'qual a capital de Portugal' -> 'Portugal'
+'quem inventou o telefone' -> ''
+```
+
+The model can miss a term, as in the last line. It returns `""` when it labels no token.
+It has no other fallback, so your code must handle the empty string.
+
+```python
+from urllib.parse import quote
 from crf_query_xtract import SearchtermExtractorCRF
 
 kx = SearchtermExtractorCRF.from_pretrained("en")
-print(kx.extract_keyword("who invented the telephone"))   # telephone
+query = "who discovered fire"
+term = kx.extract_keyword(query) or query
+print(f"https://en.wikipedia.org/w/index.php?search={quote(term)}")
 ```
 
-`extract_keyword` always returns a `str`: the joined keyword(s), or `""` when
-the model labels no token as a keyword.
-
-## 3. First real call
-
-Portuguese, the way a Lusophone user would phrase it:
-
-```python
-from crf_query_xtract import SearchtermExtractorCRF
-
-kx = SearchtermExtractorCRF.from_pretrained("pt")
-
-for q in ["quem inventou o telefone",
-          "qual a velocidade da luz",
-          "quem descobriu o fogo"]:
-    print(q, "->", kx.extract_keyword(q))
-# quem inventou o telefone   -> telefone
-# qual a velocidade da luz   -> velocidade da luz
-# quem descobriu o fogo      -> fogo
+```text
+https://en.wikipedia.org/w/index.php?search=who%20discovered%20fire
 ```
 
-Multi-word terms come back as a single space-joined string (`velocidade da
-luz`), because the `K` run spans several tokens.
+## Limits
 
-## 4. Supported languages
+- The model is not an intent classifier. It can return a term for a text that needs no search.
+  Send it only the utterances that your intent matcher selected as search questions.
+- The Basque (`eu`) and Galician (`gl`) models have little training data, because the dataset has no `massive` rows for them.
+- The evaluation table in `train/MODEL_CARD.md` gives the scores for each language.
 
-Models are available for: `ca` `da` `de` `en` `es` `eu` `fr` `gl` `it` `nl` `pt`.
-Pass a plain code or a locale. `from_pretrained` lowercases the code and drops
-the region, so `"pt-BR"` loads the `pt` model:
+## Languages
 
-```python
-kx = SearchtermExtractorCRF.from_pretrained("pt-BR")          # same as "pt"
-kx = SearchtermExtractorCRF.from_pretrained("en", repo_id="me/my-crf")  # your own models
-```
+`from_pretrained` keeps the part of the code before `-` and makes it lower case. A region has no model of its own.
 
-`repo_id` (or the `CRF_QUERY_XTRACT_REPO` env var) points at any Hub repo or a
-local directory of `kx_<lang>.pkl` files, so you can swap in your own models. To
-train them, see [advanced.md](advanced.md).
+| Language | Code to give | Model |
+| :--- | :--- | :--- |
+| Portuguese (Portugal, Brazil) | `pt-PT`, `pt-BR` | `pt` |
+| Spanish (Colombia) | `es-CO` | `es` |
+| French | `fr-FR` | `fr` |
+| Italian | `it-IT` | `it` |
+| German | `de-DE` | `de` |
+| Dutch | `nl-NL` | `nl` |
+| Danish | `da-DK` | `da` |
+| Kabyle | `kab` | not supported |
+| Hindi | `hi-IN` | not supported |
+| Bengali | `bn-IN` | not supported |
+| Marwari | `mwr` | not supported |
+| Catalan | `ca` | `ca` |
+| English | `en` | `en` |
+| Basque | `eu` | `eu` |
+| Galician | `gl` | `gl` |
+
+The set comes from `supported_langs` in `crf_query_xtract/opm.py`. To print it, see [OVOS plugin](opm.md).
+
+## Where the models come from
+
+The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lang>.pkl` from one of these places:
+
+1. The `repo_id` argument. It is a Hugging Face model repository or a local folder.
+2. The `CRF_QUERY_XTRACT_REPO` environment variable, read when the package is imported.
+3. The default repository, `DEFAULT_REPO` in `crf_query_xtract/__init__.py`.
+
+The default repository is [TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It is public, and its license is Apache-2.0.
+The download needs no account and stays in the Hugging Face cache. To make your own models, see [Training](training.md).
+
+A model file is a pickle. Load only files that you trust, because a pickle can run code.
 
 ---
-[Home](../README.md) · [API reference →](api.md)
+[Home](index.md) · [API →](api.md)

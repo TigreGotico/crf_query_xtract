@@ -1,90 +1,60 @@
-# API reference
+# API
 
-The importable surface is one class plus a small features module. The OVOS
-plugin wrapper lives in a submodule and is covered in [advanced.md](advanced.md).
+<!-- agent-hint
+covers: the classes and functions that the package exports
+source: crf_query_xtract/__init__.py, crf_query_xtract/features.py
+generated: no
+verify: python -c 'import re,subprocess as s,sys;b=re.findall(r"```python\n((?:(?!```).)*?)```\n\n```text\n(.*?)```",open(sys.argv[1]).read(),re.S);sys.exit(not b or any(s.run([sys.executable,"-c",k],capture_output=True,text=True).stdout!=o for k,o in b))' docs/api.md
+see: opm.md
+-->
+
+This page lists `SearchtermExtractorCRF` and the token features that training and extraction share.
+
+## Example
 
 ```python
-from crf_query_xtract import SearchtermExtractorCRF
+from crf_query_xtract.features import tokenize, word2features
+
+tokens = tokenize("Who invented the telephone?")
+print(tokens)
+print(word2features(tokens, 3))
+```
+
+```text
+['Who', 'invented', 'the', 'telephone', '?']
+{'w': 'telephone', 'pre2': 'te', 'pre3': 'tel', 'suf2': 'ne', 'suf3': 'one', 'title': False, 'upper': False, 'digit': False, 'shape': 'xxxxxxxx', '-1:w': 'the', '1:w': '?', '-2:w': 'invented'}
 ```
 
 ## `SearchtermExtractorCRF`
 
-A CRF keyword extractor. Hold one instance per language and reuse it. Loading a
-model is the only setup.
+| Member | What it does |
+| :--- | :--- |
+| `SearchtermExtractorCRF(lang=None)` | Makes an extractor with no model (`model` is `None`). |
+| `SearchtermExtractorCRF.from_pretrained(lang, repo_id=None)` | Makes an extractor and loads `kx_<lang>.pkl`. |
+| `load(path)` | Loads one model file with `joblib`. |
+| `extract_keyword(text)` | Returns the search term, or `""`. |
+| `lang`, `model` | The language code and the `sklearn_crfsuite.CRF`. |
 
-### `SearchtermExtractorCRF(lang: str = None)`
+`extract_keyword` splits the text into tokens and builds the features of each token.
+The CRF gives each token a label. Each label other than `O` marks a part of the term, and the method joins those tokens with spaces.
 
-Bare constructor. Stores `lang` and leaves `model = None`. On its own this
-instance cannot extract. Call `load(...)`, or use the `from_pretrained`
-classmethod, which does both. Use the bare constructor only when you are about
-to train (assign a fitted `sklearn_crfsuite.CRF` to `.model`).
+On an extractor with no model, `extract_keyword` raises `AttributeError`. Use `from_pretrained` or `load`.
+A language with no model file raises `RemoteEntryNotFoundError` of `huggingface_hub` for a Hugging Face repository, and `FileNotFoundError` for a local folder.
 
-| Attribute | Type | Meaning |
-| --- | --- | --- |
-| `lang` | `str` | The language code passed in. |
-| `model` | `CRF` or `None` | The loaded `sklearn_crfsuite.CRF`. `None` until loaded or trained. |
+## Features
 
-### `SearchtermExtractorCRF.from_pretrained(lang, repo_id=None) -> SearchtermExtractorCRF`
+`crf_query_xtract.features` has these functions.
 
-The normal entry point. Normalizes `lang` (`lang.split("-")[0].lower()`), so
-`"PT"`, `"pt"` and `"pt-BR"` all resolve to `pt`, then loads `kx_<lang>.pkl`.
+| Function | Result |
+| :--- | :--- |
+| `tokenize(text)` | Word and punctuation tokens from `quebra_frases`. |
+| `shape(word)` | The pattern of the first 8 characters: `X`, `x`, `d` or `-`. |
+| `word2features(tokens, i)` | The features of one token. |
+| `sent2features(tokens)` | The features of each token. |
 
-The model downloads from the Hub and caches: by default from `DEFAULT_REPO`
-(`TigreGotico/crf-query-xtract`), overridable with the `CRF_QUERY_XTRACT_REPO`
-env var or the `repo_id` argument. `repo_id` may be another Hub repo or a local
-directory of `kx_<lang>.pkl` files. Pass your own to use your own models.
-
-```python
-kx = SearchtermExtractorCRF.from_pretrained("it")                       # bundled repo
-kx = SearchtermExtractorCRF.from_pretrained("it", repo_id="me/my-crf")  # your Hub repo
-kx = SearchtermExtractorCRF.from_pretrained("it", repo_id="/tmp/models")  # local dir
-```
-
-Models exist for `ca` `da` `de` `en` `es` `eu` `fr` `gl` `it` `nl` `pt`.
-Requesting another language raises from the download (`hf_hub_download`).
-
-### `extract_keyword(text: str) -> str`
-
-The method you call. Steps:
-
-1. Tokenize `text` with `quebra_frases` (regex word/punctuation split).
-2. Build orthographic features per token (lowercased form, 2/3-char prefixes and
-   suffixes, word shape, title/upper/digit flags, the neighbouring +/-2 tokens,
-   `BOS`/`EOS` at the edges). See `crf_query_xtract.features`.
-3. Predict a `K`/`O` label per token with the CRF.
-4. Join each contiguous run of `K` tokens with spaces; join multiple runs with
-   spaces too. If no token is labelled `K`, return `""`.
-
-```python
-kx = SearchtermExtractorCRF.from_pretrained("en")
-kx.extract_keyword("what is the speed of light")   # 'the speed of light'
-kx.extract_keyword("who discovered fire")          # 'fire'
-```
-
-The return is always a single `str`. A multi-token keyword is space-joined into
-that one string. It is not a list.
-
-### `load(path: str) -> None`
-
-Loads a CRF model with `joblib.load(path)` into `self.model`. `from_pretrained`
-calls this for you. Call it directly only to load a model you trained yourself.
-
-```python
-kx = SearchtermExtractorCRF("pt")
-kx.load("/path/to/kx_pt.pkl")
-kx.extract_keyword("quem inventou o telefone")     # 'telefone'
-```
-
-## `crf_query_xtract.features`
-
-POS-free tokenisation and features, imported by both the model and the dataset
-builder so training and inference use identical tokenisation.
-
-- `tokenize(text: str) -> List[str]` — the `quebra_frases` word tokenizer (regex
-  fallback if `quebra_frases` is unavailable).
-- `word2features(tokens, i) -> dict` / `sent2features(tokens) -> List[dict]` —
-  the orthographic feature dicts the CRF consumes. They take a token list, not
-  `(word, pos)` tuples.
+The features are the lower-case word, its first and last 2 and 3 characters, its shape and its case and digit flags.
+They also hold the words up to 2 places before and after it.
+The first token has the feature `BOS`, and the last token has `EOS`.
 
 ---
-[← Quickstart](quickstart.md) · [Home](../README.md) · [Advanced →](advanced.md)
+[← Quickstart](quickstart.md) · [Home](index.md) · [OVOS plugin →](opm.md)
