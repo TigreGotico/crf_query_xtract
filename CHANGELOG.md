@@ -1,8 +1,8 @@
 # Changelog
 
-## [0.2.1a6](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a6) (2026-12-23)
+## [0.2.1a7](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a7) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a5...0.2.1a6)
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a5...0.2.1a7)
 
 **Merged pull requests:**
 
