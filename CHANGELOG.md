@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1a6](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a6) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a5...0.2.1a6)
+
+**Merged pull requests:**
+
+- docs: correct the dataset license in the dataset and model cards [\#17](https://github.com/TigreGotico/crf_query_xtract/pull/17) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- docs: README, docs index, navigation and agent hints [\#16](https://github.com/TigreGotico/crf_query_xtract/pull/16) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.1a5](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a5) (2026-11-29)
 
 [Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a4...0.2.1a5)
