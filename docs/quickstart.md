@@ -26,7 +26,7 @@ for query in ["qual a velocidade da luz", "qual a capital de Portugal", "quem in
 
 ```text
 pt
-'qual a velocidade da luz' -> 'velocidade da luz'
+'qual a velocidade da luz' -> 'a velocidade da luz'
 'qual a capital de Portugal' -> 'Portugal'
 'quem inventou o telefone' -> ''
 ```
@@ -53,7 +53,8 @@ https://en.wikipedia.org/w/index.php?search=who%20discovered%20fire
 - The model is not an intent classifier. It can return a term for a text that needs no search.
   Send it only the utterances that your intent matcher selected as search questions.
 - The Basque (`eu`) and Galician (`gl`) models have little training data, because the dataset has no `massive` rows for them.
-- The evaluation table in `train/MODEL_CARD.md` gives the scores for each language.
+- A term inside a longer word stays in that word. The tokenizer does not split a case suffix (`abiadura-ri`) or an elided article (`d'einstein`).
+- The evaluation table in `train/MODEL_CARD.md` gives the scores and their intervals for each language.
 
 ## Languages
 
@@ -81,7 +82,7 @@ The set comes from `supported_langs` in `crf_query_xtract/opm.py`. To print it, 
 
 ## Where the models come from
 
-The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lang>.pkl` from one of these places:
+The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lang>.npz` from one of these places:
 
 1. The `repo_id` argument. It is a Hugging Face model repository or a local folder.
 2. The `CRF_QUERY_XTRACT_REPO` environment variable, read when the package is imported.
@@ -90,7 +91,8 @@ The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lan
 The default repository is [TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It is public, and its license is Apache-2.0.
 The download needs no account and stays in the Hugging Face cache. To make your own models, see [Training](training.md).
 
-A model file is a pickle. Load only files that you trust, because a pickle can run code.
+A model file is a `.npz` file of `nupyml.save`. It holds arrays and a JSON header, and a load runs no code of the file.
+See [Save and load](https://github.com/TigreGotico/nupyml/blob/dev/docs/13-save-load.md) of nupyml for what a load checks.
 
 ---
 [Home](index.md) · [API →](api.md)

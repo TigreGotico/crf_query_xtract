@@ -62,7 +62,7 @@ Each row: `lang`, `tokens` (list[str], `quebra_frases` tokenizer), `tags`
 One **config per language** (`ca da de en es eu fr gl it nl pt`), each with:
 
 - `train` — ~50k rows total (templated + synthetic; see *Provenance*).
-- `test` — a curated gold split (~16k rows total) from human-authored eval sets.
+- `test` — a gold split (41,602 rows, 12,364 with a search term) from human-authored eval sets.
 
 ```python
 from datasets import load_dataset
@@ -85,7 +85,11 @@ The `source` field on every row records where it came from:
 | `generated` | questions invented by a local Gemma model | **silver** — synthetic |
 
 The `test` (gold) split is the `-test` configs of intents-for-eval and MASSIVE
-(human-authored utterances with gold slot annotations).
+(human-authored utterances with gold slot annotations). It holds every row of those configs,
+without repeated texts. `eu` and `gl` have no MASSIVE rows.
+
+Some gold texts also occur in `train`, after tokenisation and case folding. The trainer of
+`crf_query_xtract` leaves those training rows out. Do the same before you score a model on `test`.
 
 Content slots are filled with real typed entities from
 [Jarbas/WikidataMediaEntities](https://huggingface.co/datasets/Jarbas/WikidataMediaEntities)

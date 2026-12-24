@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crf_query_xtract"
+dynamic = ["version"]
+description = "Extract the search term of a query with a CRF, and an OVOS keyword extractor plugin"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "nupyml>=4.2.0a1",
+    "quebra_frases",
+    "huggingface_hub",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "ovos-plugin-manager"]
+
+[project.urls]
+Homepage = "https://github.com/TigreGotico/crf_query_xtract"
+
+[project.entry-points."opm.keywords"]
+ovos-crf-brill-keyword-extractor = "crf_query_xtract.opm:CRFBrillKeywordExtractor"
+
+[tool.setuptools.dynamic]
+version = { attr = "build_version.VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["crf_query_xtract*"]

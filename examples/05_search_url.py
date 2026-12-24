@@ -11,8 +11,8 @@ from crf_query_xtract import SearchtermExtractorCRF
 
 def search_url(kx: SearchtermExtractorCRF, text: str) -> str:
     term = kx.extract_keyword(text)
-    if not term:                 # no keyword and no noun fallback
-        term = text              # query the raw utterance instead
+    if not term:                 # the model found no term
+        term = text              # search for the whole query
     return f"https://en.wikipedia.org/w/index.php?search={quote(term)}"
 
 
