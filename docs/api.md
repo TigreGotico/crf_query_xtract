@@ -22,7 +22,7 @@ print(word2features(tokens, 3))
 
 ```text
 ['Who', 'invented', 'the', 'telephone', '?']
-{'w': 'telephone', 'pre2': 'te', 'pre3': 'tel', 'suf2': 'ne', 'suf3': 'one', 'title': False, 'upper': False, 'digit': False, 'shape': 'xxxxxxxx', '-1:w': 'the', '1:w': '?', '-2:w': 'invented'}
+{'w': 'telephone', 'pre2': 'te', 'pre3': 'tel', 'suf2': 'ne', 'suf3': 'one', 'title': False, 'upper': False, 'digit': False, 'shape': 'xxxxxxxx', '-1:w': 'the', '1:w': '?', '-2:w': 'invented', '-3:w': 'who', '-1|0': 'the|telephone', '0|1': 'telephone|?'}
 ```
 
 ## `SearchtermExtractorCRF`
@@ -30,15 +30,20 @@ print(word2features(tokens, 3))
 | Member | What it does |
 | :--- | :--- |
 | `SearchtermExtractorCRF(lang=None)` | Makes an extractor with no model (`model` is `None`). |
-| `SearchtermExtractorCRF.from_pretrained(lang, repo_id=None)` | Makes an extractor and loads `kx_<lang>.pkl`. |
-| `load(path)` | Loads one model file with `joblib`. |
+| `SearchtermExtractorCRF.from_pretrained(lang, repo_id=None)` | Makes an extractor and loads `kx_<lang>.npz`. |
+| `load(path)` | Loads one model file with `nupyml.load`. It runs no code of the file. |
 | `extract_keyword(text)` | Returns the search term, or `""`. |
-| `lang`, `model` | The language code and the `sklearn_crfsuite.CRF`. |
+| `extract_with_probability(text)` | Returns the search term and the probability of its labelling. |
+| `lang`, `model`, `vocabulary` | The language code, the `nupyml.sequence.LinearChainCRF` and the id of each feature string. |
 
 `extract_keyword` splits the text into tokens and builds the features of each token.
-The CRF gives each token a label. Each label other than `O` marks a part of the term, and the method joins those tokens with spaces.
+The CRF gives each token one of three labels: outside the term, the first token of a term, or a later token of a term.
+The method joins the tokens of the term with spaces.
 
-On an extractor with no model, `extract_keyword` raises `AttributeError`. Use `from_pretrained` or `load`.
+`extract_with_probability` also returns the probability of the whole label path: the chance that these tokens, and no other token, are the term.
+An empty result has a probability too. A text with no token gives `("", 1.0)`.
+
+On an extractor with no model, `extract_keyword` raises an error. Use `from_pretrained` or `load`.
 A language with no model file raises `RemoteEntryNotFoundError` of `huggingface_hub` for a Hugging Face repository, and `FileNotFoundError` for a local folder.
 
 ## Features
@@ -51,9 +56,11 @@ A language with no model file raises `RemoteEntryNotFoundError` of `huggingface_
 | `shape(word)` | The pattern of the first 8 characters: `X`, `x`, `d` or `-`. |
 | `word2features(tokens, i)` | The features of one token. |
 | `sent2features(tokens)` | The features of each token. |
+| `feature_strings(tokens)` | The features of each token as strings, without the false flags. |
+| `encode(rows, vocabulary)` | The strings as the id matrix that nupyml reads. |
 
 The features are the lower-case word, its first and last 2 and 3 characters, its shape and its case and digit flags.
-They also hold the words up to 2 places before and after it.
+They also hold the words up to 3 places before and after it, and the word together with each of its two neighbours.
 The first token has the feature `BOS`, and the last token has `EOS`.
 
 ---

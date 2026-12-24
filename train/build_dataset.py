@@ -1,32 +1,24 @@
-"""Build a multilingual BIO search-term dataset for the CRF extractor.
+"""Build the multilingual BIO search-term dataset for the CRF extractor.
 
-Produces token-level `B-KW`/`I-KW`/`O` sequences (with POS tags) where the
-labelled span is the *search term* a user would send to a common-query / DDG /
-music skill. Three sources, all sharing one span-labelling routine that tracks
-the keyword by token position (not the lossy set-membership the old trainer
-used):
+The labelled span is the *search term* that a user sends to a common-query,
+DuckDuckGo or music skill. All sources share one span-labelling routine.
 
-  slot_filling : OVOS locale `{query}` templates (ovos-localize export). The
-                 `{query}` slot IS the search term; `(a|b)` alternations are
-                 expanded with ovos-spec-tools, then the slot is filled with a
-                 real entity and the inserted span is labelled.
-  music        : OpenVoiceOS/music_queries_templates — `{artist_name}` /
-                 `{album_name}` / `{track_name}` slots filled the same way.
-  common_query : OpenVoiceOS/ovos-common-query-intents — real natural questions
-                 with no markup; the local Gemma server labels the search-term
-                 span (augmentation). Extracted terms are recycled as fill
-                 values for the slot_filling source, keeping entities native.
+  slot_filling : OVOS locale `{query}` templates (the ovos-localize export). The
+                 `{query}` slot is the search term. `(a|b)` alternations are
+                 expanded with ovos-spec-tools, then the slot gets a real entity.
+  intents_eval, massive : OpenVoiceOS template datasets with slot examples.
+  music, ocp   : English media templates.
+  common_query : real questions; a language model marks the term.
+  generated    : questions that a language model writes.
 
-Output: train/data/<lang>.jsonl  (+ train/data/stats.json)
-Each line: {lang, text, tokens, pos, labels, source, keyword}
-
-Offline by default for slot_filling/music (seed entity pools ship in train/).
-Gemma augmentation needs the local server; skip with --no-gemma.
+Output: train/data/<lang>.jsonl, train/data/stats.json and
+train/data/gold/<lang>.jsonl. Each training line holds
+{lang, text, tokens, labels, source, keyword}.
 
 Run::
 
-    python train/build_dataset.py --langs en,pt          # subset
-    CAP_TIME=1800 ../../tools/cap python train/build_dataset.py
+    python train/build_dataset.py --slot-fill-dir <ovos-localize>/data/datasets/slot_filling --no-gemma
+    python train/build_dataset.py --gold-only
 """
 from __future__ import annotations
 
@@ -36,20 +28,17 @@ import json
 import os
 import random
 import re
-import sys
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
-WS = os.path.abspath(os.path.join(REPO, "..", "..", ".."))
-SLOT_FILL_DIR = os.path.join(WS, "ovos", "web", "ovos-localize", "data", "datasets", "slot_filling")
 OUT_DIR = os.path.join(HERE, "data")
 
-LLM_ENDPOINT = os.environ.get("LLM_ENDPOINT", "http://192.168.1.200:8000/v1/chat/completions")
+# OpenAI-compatible chat completions URL, for the two language model sources.
+LLM_ENDPOINT = os.environ.get("LLM_ENDPOINT")
 LLM_MODEL = os.environ.get("LLM_MODEL", "ggml-org/gemma-4-26B-A4B-it-GGUF")
 
-# Languages with both a brill POS tagger AND data. Per lang:
+# Per language:
 #   sf  : ovos-localize slot_filling locale file(s)
 #   cq  : ovos-common-query-intents lang code
 #   tpl : intents-for-eval / massive-templates locale (config prefix)
@@ -131,11 +120,7 @@ from crf_query_xtract.features import tokenize
 
 
 def _expander():
-    try:
-        from ovos_spec_tools import expand
-    except ImportError:
-        sys.path.insert(0, os.path.join(WS, "ovos", "tools", "ovos-spec-tools"))
-        from ovos_spec_tools import expand
+    from ovos_spec_tools import expand
     return expand
 
 
@@ -300,15 +285,14 @@ def build_generated(lang: str, n: int, pool: List[str]) -> List[dict]:
     return rows
 
 
-def build_slot_filling(lang: str, pool: List[str], cap: int, fills: int = 2) -> List[dict]:
+def build_slot_filling(lang: str, slot_fill_dir: str, pool: List[str], cap: int,
+                       fills: int = 2) -> List[dict]:
     expand = _expander()
     rows: List[dict] = []
     seen = set()
-    files = [os.path.join(SLOT_FILL_DIR, f"{c}.jsonl") for c in LANGS[lang]["sf"]]
+    files = [os.path.join(slot_fill_dir, f"{c}.jsonl") for c in LANGS[lang]["sf"]]
     templates: List[Tuple[str, str]] = []  # (template, search_slot)
     for path in files:
-        if not os.path.exists(path):
-            continue
         with open(path, encoding="utf-8") as f:
             for line in f:
                 try:
@@ -320,6 +304,9 @@ def build_slot_filling(lang: str, pool: List[str], cap: int, fills: int = 2) -> 
                 if len(target) != 1:
                     continue
                 templates.append((obj["template"], next(iter(target))))
+    if not pool:
+        raise SystemExit(f"[{lang}] no seed value for slot_filling: train/keywords_{lang}.txt "
+                         "is absent and no language model source gave a term")
     random.shuffle(templates)
     for template, slot in templates:
         if len(rows) >= cap:
@@ -349,6 +336,8 @@ def build_slot_filling(lang: str, pool: List[str], cap: int, fills: int = 2) -> 
                     rows.append(rec)
                 if len(rows) >= cap:
                     break
+    if not rows:
+        raise SystemExit(f"[{lang}] no slot_filling row from {', '.join(files)}")
     return rows
 
 
@@ -578,19 +567,18 @@ def _gold_keyword(utt: str, slots: dict) -> str:
     return " ".join(v for _, v in pairs)
 
 
-def build_gold(lang: str, cap: int = 1500) -> int:
-    """Curated gold eval from the `<locale>-test` splits of both template datasets."""
-    from datasets import load_dataset
+def build_gold(lang: str) -> int:
+    """Gold eval rows: every row of the `<locale>-test` configs of both template datasets."""
+    from datasets import get_dataset_config_names, load_dataset
     gold_dir = os.path.join(OUT_DIR, "gold")
     os.makedirs(gold_dir, exist_ok=True)
     rows: List[dict] = []
     seen = set()
     for dataset, src in ((INTENTS_EVAL, "intents_eval"), (MASSIVE, "massive")):
         cfg = f"{LANGS[lang]['tpl']}-test"
-        try:
-            ds = load_dataset(dataset, cfg, split="test")
-        except Exception:  # noqa: BLE001 — locale not in this dataset
+        if cfg not in get_dataset_config_names(dataset):  # MASSIVE has no eu or gl
             continue
+        ds = load_dataset(dataset, cfg, split="test")
         for row in ds:
             utt = row["utterance"]
             if utt.lower() in seen:
@@ -600,7 +588,6 @@ def build_gold(lang: str, cap: int = 1500) -> int:
                          "keyword": _gold_keyword(utt, _lit(row.get("expected_slots"))),
                          "intent": row.get("expected_intent"),
                          "domain": row.get("domain"), "source": src})
-    rows = rows[:cap]
     with open(os.path.join(gold_dir, f"{lang}.jsonl"), "w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -614,7 +601,11 @@ def main() -> None:
     ap.add_argument("--slot-cap", type=int, default=4000, help="max slot_filling rows / lang")
     ap.add_argument("--gemma-budget", type=int, default=0,
                     help="max common-query sentences / lang to label (0 = all)")
-    ap.add_argument("--no-gemma", action="store_true", help="skip Gemma augmentation")
+    ap.add_argument("--no-gemma", action="store_true",
+                    help="skip the language model sources (they need LLM_ENDPOINT)")
+    ap.add_argument("--slot-fill-dir",
+                    help="data/datasets/slot_filling of an OpenVoiceOS/ovos-localize clone")
+    ap.add_argument("--gold-only", action="store_true", help="write the gold split only")
     ap.add_argument("--templated-cap", type=int, default=4000,
                     help="max rows / lang from EACH of intents-for-eval & massive-templates")
     ap.add_argument("--neg-frac", type=float, default=0.12,
@@ -628,6 +619,19 @@ def main() -> None:
     rng = random.Random(args.seed)
     langs = [l for l in args.langs.split(",") if l in LANGS]
     os.makedirs(OUT_DIR, exist_ok=True)
+
+    if args.gold_only:
+        for lang in langs:
+            print(f"[{lang}] gold={build_gold(lang)}", flush=True)
+        return
+    if not args.slot_fill_dir:
+        ap.error("--slot-fill-dir is required (the slot_filling source)")
+    missing = [p for l in langs for c in LANGS[l]["sf"]
+               if not os.path.isfile(p := os.path.join(args.slot_fill_dir, f"{c}.jsonl"))]
+    if missing:
+        ap.error(f"missing slot_filling files: {', '.join(missing)}")
+    if not args.no_gemma and not LLM_ENDPOINT:
+        ap.error("set LLM_ENDPOINT to a chat completions URL, or give --no-gemma")
 
     # load HF sources once
     from datasets import load_dataset
@@ -651,7 +655,7 @@ def main() -> None:
                 rows += build_common_query(lang, cq_rows, pool, args.gemma_budget)
             if args.gemma_generate:
                 rows += build_generated(lang, args.gemma_generate, pool)
-        rows += build_slot_filling(lang, pool, args.slot_cap)
+        rows += build_slot_filling(lang, args.slot_fill_dir, pool, args.slot_cap)
         rows += build_templated(INTENTS_EVAL, lang, args.templated_cap, args.neg_frac, rng)
         rows += build_templated(MASSIVE, lang, args.templated_cap, args.neg_frac, rng)
         if lang == "en":

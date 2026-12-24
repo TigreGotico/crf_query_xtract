@@ -1,6 +1,6 @@
 """Publish the trained CRF models to the Hugging Face Hub.
 
-Uploads every `train/out/kx_<lang>.pkl` plus `train/MODEL_CARD.md` (as the repo
+Uploads every `train/out/kx_<lang>.npz` plus `train/MODEL_CARD.md` (as the repo
 README) to a model repo under the TigreGotico org. Needs an HF token with write
 access (`huggingface-cli login` / `HF_TOKEN`). `--dry-run` lists without uploading.
 
@@ -28,11 +28,11 @@ def main() -> None:
     ap.add_argument("--public", action="store_true", help="create the repo public")
     args = ap.parse_args()
 
-    pkls = sorted(glob.glob(os.path.join(args.models_dir, "kx_*.pkl")))
-    if not pkls:
-        raise SystemExit(f"no kx_*.pkl in {args.models_dir} — run train_from_dataset.py first")
-    print(f"{len(pkls)} models from {args.models_dir}:",
-          ", ".join(os.path.basename(p)[3:-4] for p in pkls))
+    models = sorted(glob.glob(os.path.join(args.models_dir, "kx_*.npz")))
+    if not models:
+        raise SystemExit(f"no kx_*.npz in {args.models_dir} — run train_from_dataset.py first")
+    print(f"{len(models)} models from {args.models_dir}:",
+          ", ".join(os.path.basename(p)[3:-4] for p in models))
     if args.dry_run:
         print("[dry-run] nothing uploaded.")
         return
@@ -40,7 +40,7 @@ def main() -> None:
     from huggingface_hub import HfApi
     api = HfApi()
     api.create_repo(args.repo, repo_type="model", private=not args.public, exist_ok=True)
-    for p in pkls:
+    for p in models:
         api.upload_file(path_or_fileobj=p, path_in_repo=os.path.basename(p),
                         repo_id=args.repo, repo_type="model")
     if os.path.exists(CARD):

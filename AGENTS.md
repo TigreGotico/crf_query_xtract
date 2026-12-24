@@ -6,13 +6,14 @@ CRF extractor for the search term of a question, and an OVOS Plugin Manager keyw
 
 | Path | Content |
 | :--- | :--- |
-| `crf_query_xtract/__init__.py` | `SearchtermExtractorCRF`. |
+| `crf_query_xtract/__init__.py` | `SearchtermExtractorCRF`. Model files are `nupyml.save` files. |
 | `crf_query_xtract/features.py` | Tokenizer and features, shared by training and extraction. |
-| `crf_query_xtract/opm.py` | `CRFBrillKeywordExtractor` plugin. |
+| `crf_query_xtract/opm.py` | `CRFKeywordExtractor` plugin, also named `CRFBrillKeywordExtractor`. |
 | `crf_query_xtract/version.py` | Version. The release workflow writes it. |
+| `build_version.py` | Gives that version to `pyproject.toml`. |
 | `train/` | Data, dataset builder, trainer, upload scripts and cards. |
 | `examples/` | Runnable scripts. |
-| `tests/` | Pytest tests. |
+| `tests/` | Pytest tests. They train a small model, so they need no network, except `test_published_models.py`. |
 
 ## Setup and test
 
