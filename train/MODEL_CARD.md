@@ -64,11 +64,15 @@ its shape and case flags, the words up to 3 places away, the word together with 
 ## Evaluation
 
 The gold split is every row of the `-test` configurations of intents-for-eval and massive-templates.
-No training text is in the gold split. Each value has a 95% interval from 2,000 bootstrap samples of the gold rows.
+No training text is in the gold split, after tokenisation and case folding. Each value has a 95% interval from 2,000 bootstrap samples of the gold rows.
 
 - `exact`: the share of the rows with a term where the result equals the term, without regard to case.
 - `F1`: F1 of the distinct words of the result and of the term, over the rows with a term.
 - `rejection`: the share of the rows without a term where the result is `""`.
+
+The earlier table of this card scored the 0.2.x pickles on 1,500 gold rows of each language (all rows of `eu` and `gl`).
+This table uses the whole split. Outside `eu` and `gl`, most of its rows with a term are MASSIVE rows, which are harder:
+the exact match is 0.59 to 0.67 on them and 0.86 to 0.96 on the intents-for-eval rows. Do not compare the two tables.
 
 | lang | rows with a term | rows without | exact | F1 | rejection |
 | :--- | ---: | ---: | :--- | :--- | :--- |
@@ -100,7 +104,14 @@ The difference from release 0.2.1a7 (`sklearn_crfsuite`), trained again on the s
 | nl | +0.024 (+0.006 to +0.043) | +0.005 (-0.005 to +0.016) | -0.003 (-0.012 to +0.007) |
 | pt | +0.040 (+0.020 to +0.060) | +0.027 (+0.015 to +0.040) | +0.029 (+0.018 to +0.040) |
 
-`train/results.json` in the package repository also holds the scores of the published pickles and the differences from them.
+In this comparison, the old pipeline ran with `quebra_frases` 0.3.7 and the new models with 0.3.8a11.
+With 0.3.8a11 for both, `ca` changes in 51 rows, and `en` and `fr` in 1 row each. The exact match difference of `ca` is then +0.038.
+
+The intervals above resample gold rows. Rows of one intent share sentence patterns, and the interval that resamples
+whole intents is wider. With it, the exact match gain of `en` and the rejection gain of `fr` are not clear of zero.
+
+`train/results.json` in the package repository holds both kinds of interval, the run with one tokenizer
+(`retrained_same_tokenizer`), and the scores of the published pickles.
 
 ## Limits
 

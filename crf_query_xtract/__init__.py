@@ -4,6 +4,7 @@ from typing import Optional, Tuple
 
 import numpy as np
 import nupyml
+from nupyml.sequence import LinearChainCRF
 
 from crf_query_xtract.features import tokenize, feature_strings, encode
 
@@ -19,7 +20,7 @@ def model_filename(lang: str) -> str:
 class SearchtermExtractorCRF:
     """A CRF that labels the search-term tokens of a query.
 
-    ``"what is the speed of light"`` gives ``"the speed of light"``.
+    ``"what is the speed of light"`` gives ``"speed of light"``.
     Label 0 marks a token outside the term. Labels 1 and 2 mark a token inside
     the term and the first token of the term.
     """
@@ -48,7 +49,10 @@ class SearchtermExtractorCRF:
 
     def load(self, path):
         """Load one model file. The load runs no code of the file."""
-        self.model = nupyml.load(path)
+        model = nupyml.load(path)
+        if not isinstance(model, LinearChainCRF) or not hasattr(model, "features_"):
+            raise ValueError(f"{path} is not a model file of crf_query_xtract")
+        self.model = model
         self.vocabulary = {feature: i for i, feature in enumerate(self.model.features_)}
 
     def extract_keyword(self, text: str) -> str:

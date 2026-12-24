@@ -5,7 +5,9 @@ import subprocess
 import sys
 
 import numpy as np
+import nupyml
 import pytest
+from nupyml.linear_model import LinearRegression
 
 import crf_query_xtract
 from crf_query_xtract import SearchtermExtractorCRF
@@ -63,6 +65,28 @@ def test_punctuation_after_a_number_is_its_own_token():
     assert tokenize("set it to 85, please") == ["set", "it", "to", "85", ",", "please"]
 
 
+def test_features_of_a_token():
+    # a model file is valid only for these strings: a change needs new model files
+    assert feature_strings(["Who", "is", "Ada", "Lovelace", "?"])[2] == [
+        "w=ada", "pre2=ad", "pre3=ada", "suf2=da", "suf3=ada", "title=True", "shape=Xxx",
+        "-1:w=is", "1:w=lovelace", "-2:w=who", "2:w=?", "-1|0=is|ada", "0|1=ada|lovelace"]
+    assert feature_strings(["R2", "is", "a", "NATO", "42"]) == [
+        ["w=r2", "pre2=r2", "pre3=r2", "suf2=r2", "suf3=r2", "title=True", "upper=True",
+         "shape=Xd", "1:w=is", "2:w=a", "3:w=nato", "-1|0=<s>|r2", "0|1=r2|is", "BOS=True"],
+        ["w=is", "pre2=is", "pre3=is", "suf2=is", "suf3=is", "shape=xx",
+         "-1:w=r2", "1:w=a", "2:w=nato", "3:w=42", "-1|0=r2|is", "0|1=is|a"],
+        ["w=a", "pre2=a", "pre3=a", "suf2=a", "suf3=a", "shape=x",
+         "-1:w=is", "1:w=nato", "-2:w=r2", "2:w=42", "-1|0=is|a", "0|1=a|nato"],
+        ["w=nato", "pre2=na", "pre3=nat", "suf2=to", "suf3=ato", "upper=True", "shape=XXXX",
+         "-1:w=a", "1:w=42", "-2:w=is", "-3:w=r2", "-1|0=a|nato", "0|1=nato|42"],
+        ["w=42", "pre2=42", "pre3=42", "suf2=42", "suf3=42", "digit=True", "shape=dd",
+         "-1:w=nato", "-2:w=a", "-3:w=is", "-1|0=nato|42", "0|1=42|</s>", "EOS=True"]]
+
+
+def test_an_unknown_feature_is_an_empty_slot():
+    assert encode([["w=a", "w=new"]], {"w=a": 0}, width=3).tolist() == [[0, -1, -1]]
+
+
 def test_load_one_file(model_dir):
     kx = SearchtermExtractorCRF("en")
     kx.load(os.path.join(model_dir, "kx_en.npz"))
@@ -75,13 +99,32 @@ def test_saved_model_equals_the_fitted_model(kx, crf):
 
 
 def test_region_of_the_language_is_ignored(model_dir):
-    kx = SearchtermExtractorCRF.from_pretrained("en-GB", repo_id=model_dir)
+    kx = SearchtermExtractorCRF.from_pretrained("EN-gb", repo_id=model_dir)
     assert (kx.lang, kx.extract_keyword("what is piano")) == ("en", "piano")
 
 
 def test_missing_language_file(model_dir):
     with pytest.raises(FileNotFoundError):
         SearchtermExtractorCRF.from_pretrained("pt", repo_id=model_dir)
+
+
+def test_a_hub_repository_is_downloaded_by_name(model_dir, monkeypatch):
+    calls = []
+
+    def download(repo_id, filename):
+        calls.append((repo_id, filename))
+        return os.path.join(model_dir, filename)
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    SearchtermExtractorCRF.from_pretrained("en-US", repo_id="me/models")
+    assert calls == [("me/models", "kx_en.npz")]
+
+
+def test_another_nupyml_model_is_refused(tmp_path):
+    path = str(tmp_path / "kx_en.npz")
+    nupyml.save(LinearRegression().fit([[0.0], [1.0]], [0.0, 1.0]), path)
+    with pytest.raises(ValueError, match="not a model file of crf_query_xtract"):
+        SearchtermExtractorCRF("en").load(path)
 
 
 class _Payload:
@@ -139,6 +182,13 @@ def test_plugin_score_is_the_probability(plugin, kx):
 
 def test_plugin_keeps_one_model_for_a_language(plugin):
     assert plugin.get_extractor("en-US") is plugin.get_extractor("en-GB")
+
+
+def test_plugin_loads_the_language_of_the_call_or_of_its_configuration(plugin, monkeypatch):
+    from crf_query_xtract import opm
+    monkeypatch.setattr(opm.SearchtermExtractorCRF, "from_pretrained", lambda lang: lang)
+    assert plugin.get_extractor("pt-BR") == "pt"
+    assert opm.CRFKeywordExtractor(config={"lang": "nl-NL"}).get_extractor() == "nl"
 
 
 def test_plugin_languages(plugin):

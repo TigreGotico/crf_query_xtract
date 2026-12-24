@@ -1,6 +1,10 @@
 import json
+import os
+import runpy
+import shutil
 import sys
 
+import numpy as np
 import pytest
 
 import build_dataset
@@ -27,6 +31,24 @@ def test_a_frame_is_on_one_side_of_the_split():
     frames = [{tuple(r["tokens"][:2]) for r in part} for part in (fit_rows, dev)]
     assert not frames[0] & frames[1]
     assert len(fit_rows) + len(dev) == 200 and len(dev) > 0
+
+
+def test_pruning_keeps_the_features_with_the_larger_spread():
+    rows = [row(f"tell me about {{}} number {i}", term) for i in range(5) for term in ("moon", "piano")]
+    full = common.fit(rows, l2=0.1, max_iter=100)
+    spread = dict(zip(full.features_, np.ptp(full.weights_, axis=1)))
+    limit = float(np.median(full.weights_.max(axis=1) - full.weights_.min(axis=1)))
+    pruned = common.fit(rows, l2=0.1, max_iter=100, prune=limit)
+    assert set(pruned.features_) == {f for f, s in spread.items() if s > limit}
+
+
+@pytest.mark.parametrize("alpha,expected", [(4, "1.2.3a4"), (0, "1.2.3")])
+def test_build_version_keeps_the_alpha(tmp_path, alpha, expected):
+    shutil.copy(os.path.join(os.path.dirname(__file__), "..", "build_version.py"), tmp_path)
+    (tmp_path / "crf_query_xtract").mkdir()
+    (tmp_path / "crf_query_xtract" / "version.py").write_text(
+        f"VERSION_MAJOR = 1\nVERSION_MINOR = 2\nVERSION_BUILD = 3\nVERSION_ALPHA = {alpha}\n")
+    assert runpy.run_path(str(tmp_path / "build_version.py"))["VERSION"] == expected
 
 
 def test_scores():

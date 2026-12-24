@@ -91,6 +91,8 @@ The package holds no model. `from_pretrained(lang, repo_id=None)` reads `kx_<lan
 The default repository is [TigreGotico/crf-query-xtract](https://huggingface.co/TigreGotico/crf-query-xtract). It is public, and its license is Apache-2.0.
 The download needs no account and stays in the Hugging Face cache. To make your own models, see [Training](training.md).
 
+The default repository also keeps the `kx_<lang>.pkl` files. Releases before 1.0.0 of this package read them, so they stay there.
+
 A model file is a `.npz` file of `nupyml.save`. It holds arrays and a JSON header, and a load runs no code of the file.
 See [Save and load](https://github.com/TigreGotico/nupyml/blob/dev/docs/13-save-load.md) of nupyml for what a load checks.
 

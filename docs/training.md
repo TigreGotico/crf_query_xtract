@@ -66,10 +66,6 @@ and a second fit without the features whose label weights spread by 0.05 or less
 The narrow features lose against the wide features in rejection, and BIO labels add exact match to the wide features.
 Hashed ids lose exact match at 2^14 and 2^16, so a model file holds its feature strings.
 The pruned fit is smaller and its exact match is within 0.003.
-In the Basque, Galician, English and Italian fits, 600 iterations gave the same exact match as 200.
-
-nupyml has no CRF with an L1 penalty. On the same development split, `sklearn_crfsuite` with an L1 and an L2 penalty
-of 0.1 had a mean exact match of 0.667. With only the L2 penalty it had 0.675.
 
 ## Score a model
 
@@ -77,14 +73,17 @@ of 0.1 had a mean exact match of 0.667. With only the L2 penalty it had 0.675.
 that the interpreter imports, so an older release scores its own files in its own environment.
 `train/benchmark.py report` compares the runs on the same rows and writes `train/results.json`,
 with 95% bootstrap intervals for each score and for each difference.
+`ci95` resamples gold rows. `ci95_by_intent`, for the differences, resamples whole intents, and it is wider.
+Each run in the file names its `quebra_frases` version.
 
 ```bash
 .venv/bin/python train/benchmark.py predict --models train/out --name new
-.venv/bin/python train/benchmark.py report --new new --baselines retrained,published
+.venv/bin/python train/benchmark.py report --new new --baselines retrained,published,retrained_same_tokenizer
 ```
 
 The report needs the predictions of each name. `retrained` is release 0.2.1a7 trained again on the same rows,
-and `published` is the pickle files of that release.
+and `published` is the pickle files of that release. Both ran with `quebra_frases` 0.3.7.
+`retrained_same_tokenizer` is the release trained and run with the `quebra_frases` of the new models, 0.3.8a11.
 
 | Score | Definition |
 | :--- | :--- |

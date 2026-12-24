@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import time
+from importlib.metadata import version
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PREDICTIONS = os.path.join(HERE, "out", "predictions")
@@ -38,13 +39,15 @@ def predict(args) -> None:
                     for name in (f"kx_{lang}.npz", f"kx_{lang}.pkl")
                     if os.path.exists(os.path.join(args.models, name)))
         with open(os.path.join(PREDICTIONS, f"{args.name}_{lang}.json"), "w", encoding="utf-8") as f:
-            json.dump({"terms": terms, "ms_per_query": ms, "bytes": size}, f, ensure_ascii=False)
+            json.dump({"terms": terms, "ms_per_query": ms, "bytes": size,
+                       "quebra_frases": version("quebra_frases")}, f, ensure_ascii=False)
         print(f"{args.name} {lang}: {len(terms)} rows, {ms:.3f} ms/query, {size} bytes", flush=True)
 
 
 def interval(samples):
     import numpy as np
-    return [round(float(v), 4) for v in np.percentile(samples, [2.5, 97.5])]
+    # a draw of whole intents can hold no row with a term, which gives no score
+    return [round(float(v), 4) for v in np.nanpercentile(samples, [2.5, 97.5])]
 
 
 def report(args) -> None:
@@ -63,11 +66,20 @@ def report(args) -> None:
             with open(os.path.join(PREDICTIONS, f"{name}_{lang}.json"), encoding="utf-8") as f:
                 run = json.load(f)
             table[name] = outcomes(gold, run["terms"])
-            out[name] = {"bytes": run["bytes"], "ms_per_query": round(run["ms_per_query"], 3)}
+            out[name] = {"bytes": run["bytes"], "ms_per_query": round(run["ms_per_query"], 3),
+                         "quebra_frases": run["quebra_frases"]}
 
         rng = np.random.default_rng(0)
         draws = [rng.integers(len(gold), size=len(gold)) for _ in range(RESAMPLES)]
         sampled = {name: [metrics(table[name][d]) for d in draws] for name in names}
+        # rows of one intent share sentence patterns: resample whole intents too
+        intents = {}
+        for i, row in enumerate(gold):
+            intents.setdefault(row["intent"], []).append(i)
+        groups = list(intents.values())
+        grouped = [np.concatenate([groups[g] for g in rng.integers(len(groups), size=len(groups))])
+                   for _ in range(RESAMPLES)]
+        by_intent = {name: [metrics(table[name][d]) for d in grouped] for name in names}
         point = {name: metrics(table[name]) for name in names}
         for name in names:
             out[name].update({k: {"value": round(float(v), 4),
@@ -76,7 +88,9 @@ def report(args) -> None:
         for base in names[1:]:
             out[f"{args.new}_minus_{base}"] = {
                 k: {"value": round(float(point[args.new][k] - point[base][k]), 4),
-                    "ci95": interval([a[k] - b[k] for a, b in zip(sampled[args.new], sampled[base])])}
+                    "ci95": interval([a[k] - b[k] for a, b in zip(sampled[args.new], sampled[base])]),
+                    "ci95_by_intent": interval(
+                        [a[k] - b[k] for a, b in zip(by_intent[args.new], by_intent[base])])}
                 for k in point[base]}
         results["languages"][lang] = out
         print(lang, {k: v["value"] for k, v in out[f"{args.new}_minus_{names[1]}"].items()}, flush=True)
