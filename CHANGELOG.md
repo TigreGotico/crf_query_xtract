@@ -1,8 +1,20 @@
 # Changelog
 
+## [1.0.0a1](https://github.com/TigreGotico/crf_query_xtract/tree/1.0.0a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a7...1.0.0a1)
+
+**Breaking changes:**
+
+- feat!: rebuild the extractor on nupyml [\#20](https://github.com/TigreGotico/crf_query_xtract/pull/20) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.1a7](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a7) (2026-12-23)
 
-[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a5...0.2.1a7)
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a6...0.2.1a7)
+
+## [0.2.1a6](https://github.com/TigreGotico/crf_query_xtract/tree/0.2.1a6) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/crf_query_xtract/compare/0.2.1a5...0.2.1a6)
 
 **Merged pull requests:**
 
