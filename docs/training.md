@@ -73,7 +73,7 @@ The pruned fit is smaller and its exact match is within 0.003.
 that the interpreter imports, so an older release scores its own files in its own environment.
 `train/benchmark.py report` compares the runs on the same rows and writes `train/results.json`,
 with 95% bootstrap intervals for each score and for each difference.
-`ci95` resamples gold rows. `ci95_by_intent`, for the differences, resamples whole intents, and it is wider.
+`ci95` resamples gold rows. `ci95_by_intent`, for the differences, resamples whole intents, and it is wider in most cases.
 Each run in the file names its `quebra_frases` version.
 
 ```bash

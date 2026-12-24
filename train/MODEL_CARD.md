@@ -107,16 +107,16 @@ The difference from release 0.2.1a7 (`sklearn_crfsuite`), trained again on the s
 In this comparison, the old pipeline ran with `quebra_frases` 0.3.7 and the new models with 0.3.8a11.
 With 0.3.8a11 for both, `ca` changes in 51 rows, and `en` and `fr` in 1 row each. The exact match difference of `ca` is then +0.038.
 
-The intervals above resample gold rows. Rows of one intent share sentence patterns, and the interval that resamples
-whole intents is wider. With it, the exact match gain of `en` and the rejection gain of `fr` are not clear of zero.
+The intervals above resample gold rows. Rows of one intent are related, and the interval that resamples
+whole intents is wider in most cases. With it, the exact match gain of `en` and the rejection gain of `fr` are not clear of zero.
 
 `train/results.json` in the package repository holds both kinds of interval, the run with one tokenizer
 (`retrained_same_tokenizer`), and the scores of the published pickles.
 
 ## Limits
 
-- Read the intervals before you compare two languages or two models. Many gold rows come from the same sentence pattern,
-  so the intervals are narrower than the real uncertainty.
+- Read the intervals before you compare two languages or two models. Gold rows of one intent are related,
+  so the row intervals can be narrower than the real uncertainty.
 - `eu` and `gl` have only 82 and 76 gold rows with a term, and no MASSIVE rows. Their intervals are wide.
 - The tokenizer keeps a suffix or an elided article in the word (`abiadura-ri`, `d'einstein`), so the model cannot
   return the term without it. In the `eu` gold split, many terms carry a case suffix.
