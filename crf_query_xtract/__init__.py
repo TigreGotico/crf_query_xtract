@@ -53,7 +53,10 @@ class SearchtermExtractorCRF:
 
     def extract_keyword(self, text: str) -> str:
         """Return the search term, or ``""`` when there is none."""
-        return self.extract_with_probability(text)[0]
+        tokens = tokenize(text)
+        if not tokens:
+            return ""
+        return self._term(tokens, self.model.predict([self._ids(tokens)])[0])
 
     def extract_with_probability(self, text: str) -> Tuple[str, float]:
         """Return the search term and the probability of its labelling.
@@ -64,11 +67,17 @@ class SearchtermExtractorCRF:
         tokens = tokenize(text)
         if not tokens:
             return "", 1.0
-        X = [encode(feature_strings(tokens), self.vocabulary)]
+        X = [self._ids(tokens)]
         labels = self.model.predict(X)[0]
         probability = self._path_probability(self.model.emissions(X)[0], labels)
+        return self._term(tokens, labels), probability
 
-        return " ".join(t for t, label in zip(tokens, labels) if label), probability
+    def _ids(self, tokens) -> np.ndarray:
+        return encode(feature_strings(tokens), self.vocabulary)
+
+    @staticmethod
+    def _term(tokens, labels) -> str:
+        return " ".join(t for t, label in zip(tokens, labels) if label)
 
     def _path_probability(self, emissions, labels) -> float:
         crf = self.model

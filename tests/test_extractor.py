@@ -58,6 +58,11 @@ def test_odd_input_gives_words_of_the_input(kx, text):
     assert 0.0 <= probability <= 1.0
 
 
+def test_punctuation_after_a_number_is_its_own_token():
+    # the models depend on this: an older quebra_frases keeps "85," as one token
+    assert tokenize("set it to 85, please") == ["set", "it", "to", "85", ",", "please"]
+
+
 def test_load_one_file(model_dir):
     kx = SearchtermExtractorCRF("en")
     kx.load(os.path.join(model_dir, "kx_en.npz"))

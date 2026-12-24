@@ -16,8 +16,8 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "nupyml>=4.2.0a1",
-    "quebra_frases",
+    "nupyml>=4.1.2a1",
+    "quebra_frases>=0.3.8a2",
     "huggingface_hub",
 ]
 
